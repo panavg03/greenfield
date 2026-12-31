@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"strconv"
 )
 
@@ -77,10 +78,10 @@ func getContributions(userid string) int {
 
 	ghtk := os.Getenv("GITHUB_TOKEN")
 
-	query := `query { user(login: "panavg03") {
+	query := `query { user(login: "%s") {
 	                   contributionsCollection(
 					   from: "2026-01-01T00:00:00Z",
-					   to: "2026-12-24T23:59:59Z")
+					   to: "2026-12-31T23:59:59Z")
 					   { 
 					     contributionCalendar { 
 							totalContributions 
@@ -90,6 +91,7 @@ func getContributions(userid string) int {
 					   }
 					  } 
 					}`
+	query = fmt.Sprintf(query, userid)
 
 	payload := map[string]string{
 		"query": query,
@@ -143,8 +145,48 @@ func getContributions(userid string) int {
 
 }
 
-func sendWhatsapp() {
+func Update(userid string, newCommit int) {
+	file, err := os.Open("users.csv")
+	if err != nil {
+		fmt.Printf(`Encountered an error: %v`, err)
+	}
 
+	reader := csv.NewReader(file)
+	data, err := reader.ReadAll()
+	file.Close()
+	if err != nil {
+		fmt.Printf(`Encountered an error: %v`, err)
+	}
+
+	for idx, rec := range data {
+		if rec[1] == userid {
+			data[idx][3] = strconv.Itoa(newCommit)
+		}
+	}
+	// File permissions : 0644 if creating a new file
+	file, err = os.OpenFile("users.csv", os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		fmt.Printf(`Encountered an error: %v`, err)
+	}
+	writer := csv.NewWriter(file)
+	writer.WriteAll(data)
+	writer.Flush()
+	file.Close()
+
+}
+
+func sendWhatsapp(jid string, message string) error {
+
+	cmd := exec.Command("whatsapp", "send", jid, message)
+
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		fmt.Printf(`Encountered an error: %v`, err)
+		return fmt.Errorf("WhatsApp send did not work %w\n%s", err, output)
+
+	}
+	fmt.Println(string(output))
+	return nil
 }
 
 func main() {
@@ -155,9 +197,13 @@ func main() {
 	SendMessage := false
 	if curCommits > commits {
 		SendMessage = true
+		Update(gid, curCommits)
 	}
 	if SendMessage {
-		sendWhatsapp()
+		err := sendWhatsapp(wid, "Kya baat hai")
+		if err != nil {
+			fmt.Printf(`Encountered an error: %v`, err)
+		}
 	}
 
 }
