@@ -18,7 +18,7 @@ import (
 curl -s https://api.github.com/graphql \
 -H "Authorization: Bearer $GITHUB_TOKEN" \
 -H "Content-Type: application/json" \
--d '{"query":"query { user(login: \"panavg03\") \
+-d '{"query":"query { user(login: \"ID_TO_BE_TRACKED\") \
 { contributionsCollection(from: \"2026-01-01T00:00:00Z\", to: \"2026-12-24T23:59:59Z\") \
  { contributionCalendar { totalContributions } } } }"} | jq
 
@@ -71,17 +71,14 @@ func getData(user string) (string, string, int) {
 }
 func getContributions(userid string) int {
 
-	err := godotenv.Load(".env")
-	if err != nil {
-		fmt.Printf(`Encountered an error: %v`, err)
-	}
-
 	ghtk := os.Getenv("GITHUB_TOKEN")
+	from := os.Getenv("FROM")
+	to := os.Getenv("TO")
 
 	query := `query { user(login: "%s") {
 	                   contributionsCollection(
-					   from: "2026-01-01T00:00:00Z",
-					   to: "2026-12-31T23:59:59Z")
+					   from: "%s",
+					   to: "%s")
 					   { 
 					     contributionCalendar { 
 							totalContributions 
@@ -91,7 +88,7 @@ func getContributions(userid string) int {
 					   }
 					  } 
 					}`
-	query = fmt.Sprintf(query, userid)
+	query = fmt.Sprintf(query, userid, from, to)
 
 	payload := map[string]string{
 		"query": query,
@@ -190,9 +187,18 @@ func sendWhatsapp(jid string, message string) error {
 }
 
 func main() {
-	gid, wid, commits := getData("Prithvi")
-	fmt.Println(gid, " ", wid)
+	err := godotenv.Load(".env")
+	if err != nil {
+		fmt.Printf(`Encountered an error: %v`, err)
+	}
+	target := os.Getenv("TARGET")
+	message := os.Getenv("MESSAGE")
+	gid, wid, commits := getData(target)
 
+	if gid == "" || wid == "" || commits == -1 {
+		fmt.Println("Invalid user data. Aborting.")
+		return
+	}
 	curCommits := getContributions(gid)
 	SendMessage := false
 	if curCommits > commits {
@@ -200,7 +206,7 @@ func main() {
 		Update(gid, curCommits)
 	}
 	if SendMessage {
-		err := sendWhatsapp(wid, "Kya baat hai")
+		err := sendWhatsapp(wid, message)
 		if err != nil {
 			fmt.Printf(`Encountered an error: %v`, err)
 		}
