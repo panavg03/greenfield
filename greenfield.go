@@ -139,7 +139,7 @@ func getContributions(userid string) int {
 	}
 
 	totalContributions := output.Data.User.Contributions.Calendar.Total + output.Data.User.Contributions.RestrictedTotal
-	fmt.Printf("\nTotal contributions of %s:  %d", userid, totalContributions)
+	fmt.Printf("\nTotal contributions of %s:  %d\n", userid, totalContributions)
 
 	return totalContributions
 
