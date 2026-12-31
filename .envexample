@@ -1,0 +1,5 @@
+GITHUB_TOKEN={YOUR_GITHUB_PERSONAL_ACCESS_TOKEN}
+TARGET="{Name of your target, whose details you provide in the users.csv}"
+FROM="2026-01-01T00:00:00Z"
+TO="2026-12-31T23:59:59Z"
+MESSAGE="{Example}"
